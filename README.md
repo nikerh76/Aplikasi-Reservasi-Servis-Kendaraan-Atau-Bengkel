@@ -1,2 +1,2 @@
 # Aplikasi-Reservasi-Servis-Kendaraan-Atau-Bengkel
-Tugas 1 Besar Pratikum Pemograman Web
+Tugas Besar Pratikum Pemograman Web
