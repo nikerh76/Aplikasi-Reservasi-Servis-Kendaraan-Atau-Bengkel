@@ -1,17 +1,31 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { AdminLayout } from '@/layouts/admin'
+import { AdminShell, ProtectedRoute } from '@/auth'
+import { LandingPage } from '@/pages/public/LandingPage'
+import { LoginPage } from '@/pages/public/LoginPage'
+import { RegisterPage } from '@/pages/public/RegisterPage'
+import { customerRoutes } from '@/pages/customer/customerRoutes'
 import { PlaceholderPage } from '@/pages/admin/PlaceholderPage'
 import { ComponentShowcasePage } from '@/pages/admin/ComponentShowcasePage'
 
 /**
- * SEMENTARA — harness dev untuk bagian admin.
- * Routing utama & ProtectedRoute dikoordinasikan dengan Anggota 2; salin blok <Route path="/admin"> ke router tim.
+ * Router utama AutoCare.
+ *  - Publik    : /, /login, /register              (Anggota 2)
+ *  - Pelanggan : /app/*  (ProtectedRoute customer)  (Anggota 2)
+ *  - Admin     : /admin/* (ProtectedRoute admin). Daftar anak rute = blok milik Anggota 3, tidak diubah;
+ *    hanya dibungkus ProtectedRoute dan AdminLayout diberi user/logout asli lewat <AdminShell />.
  */
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to="/admin" replace />} />
-      <Route path="/admin" element={<AdminLayout user={{ name: 'Budi Santoso', role: 'Kepala Mekanik' }} onLogout={() => alert('Logout (belum terhubung)')} />}>
+      <Route path="/" element={<LandingPage />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
+      <Route element={<ProtectedRoute role="customer" />}>{customerRoutes()}</Route>
+
+      {/* ===== Admin (Anggota 3) — anak rute sama seperti di feature/admin-frontend ===== */}
+      <Route element={<ProtectedRoute role="admin" />}>
+      <Route path="/admin" element={<AdminShell />}>
         <Route index element={<PlaceholderPage title="Dashboard Operasional Bengkel" stage="Tahap 4" />} />
         <Route path="jadwal" element={<PlaceholderPage title="Jadwal Bengkel Hari Ini" stage="Tahap 5" />} />
         <Route path="booking" element={<PlaceholderPage title="Manajemen Booking" stage="Tahap 6" />} />
@@ -23,6 +37,9 @@ export default function App() {
         <Route path="pengaturan" element={<PlaceholderPage title="Pengaturan Bengkel" stage="Tahap 11" />} />
         <Route path="komponen" element={<ComponentShowcasePage />} />
       </Route>
+      </Route>
+
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

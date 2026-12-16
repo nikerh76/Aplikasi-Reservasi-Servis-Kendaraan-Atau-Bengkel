@@ -5,6 +5,9 @@ import axios from 'axios'
  * KOORDINASI: token auth biasanya diset oleh modul auth (Anggota 1/2).
  * Di sini hanya membaca token dari localStorage key `autocare_token` — ganti sesuai kesepakatan tim.
  */
+/** Key penyimpanan token — harus sama dengan modul auth Anggota 2. */
+export const TOKEN_KEY = 'autocare_token'
+
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api',
   headers: { 'Content-Type': 'application/json' },
@@ -12,7 +15,7 @@ export const api = axios.create({
 
 api.interceptors.request.use((config) => {
   try {
-    const token = localStorage.getItem('autocare_token')
+    const token = localStorage.getItem(TOKEN_KEY)
     if (token) config.headers.Authorization = `Bearer ${token}`
   } catch { /* storage tidak tersedia */ }
   return config
