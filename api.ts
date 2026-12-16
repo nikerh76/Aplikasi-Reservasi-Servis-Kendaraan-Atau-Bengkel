@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { TOKEN_KEY } from '@/lib/api'
+import axios from 'axios'
+import { api, TOKEN_KEY } from '@/lib/api'
 import { authApi, type RegisterInput } from '@/api/services'
 import type { AuthUser } from '@/api/types'
 
@@ -27,8 +28,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!read()) return
     let alive = true
-    authApi.me().then((u) => alive && setUser(u)).catch(() => write(null)).finally(() => alive && setLoading(false))
+    authApi.me().then((u) => alive && setUser(u))
+      // Hanya hapus token bila server menolaknya (401/403); gangguan jaringan tidak boleh menghapus sesi.
+      .catch((e) => { if (axios.isAxiosError(e) && (e.response?.status === 401 || e.response?.status === 403)) write(null) })
+      .finally(() => alive && setLoading(false))
     return () => { alive = false }
+  }, [])
+
+  // Token kedaluwarsa/ditolak di tengah pemakaian → keluar otomatis (ProtectedRoute mengarahkan ke /login).
+  useEffect(() => {
+    const id = api.interceptors.response.use((r) => r, (err) => {
+      const url: string = err?.config?.url ?? ''
+      if (axios.isAxiosError(err) && err.response?.status === 401 && read() && !url.includes('/auth/login')) { write(null); setUser(null) }
+      return Promise.reject(err)
+    })
+    return () => api.interceptors.response.eject(id)
   }, [])
 
   const login = useCallback(async (email: string, password: string) => {

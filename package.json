@@ -29,7 +29,7 @@ export function BookingNewPage() {
   const [submitting, setSubmitting] = useState(false)
   const [touched, setTouched] = useState(false)
 
-  const avail = useAsync(() => bookingApi.availability(date), [date])
+  const avail = useAsync(() => (date ? bookingApi.availability(date) : Promise.resolve([])), [date])
   const active = useMemo(() => (services.data ?? []).filter((s) => s.isActive !== false), [services.data])
   const packages = active.filter((s) => (s.category ?? 'Paket') === 'Paket')
   const extras = active.filter((s) => s.category === 'Tambahan')
