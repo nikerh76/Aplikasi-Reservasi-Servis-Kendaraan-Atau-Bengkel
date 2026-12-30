@@ -26,6 +26,29 @@ let vehicles = [], bookings = [], invoices = []
 let seq = { vehicle: 1, booking: 1, invoice: 1 }
 const tokens = new Map()
 
+// ---- Data demo (hanya mock): beberapa pelanggan + booking 6 bulan terakhir agar dashboard admin ada isinya.
+// Matikan dengan NO_SEED=1 npm run mock
+function seedDemo() {
+  const names = ['Budi Santoso', 'Siti Rahmawati', 'Dewi Lestari', 'Fajar Nugroho']
+  names.forEach((name, i) => users.push({ id: 3 + i, name, email: `demo${i + 1}@demo.com`, password: 'demo123', role: 'customer', phone: `08123000${i}00` }))
+  const bikes = [['Honda', 'Beat', 'B 1234 ABC'], ['Yamaha', 'NMAX', 'D 5678 XYZ'], ['Suzuki', 'Satria F150', 'F 9012 KLM'], ['Honda', 'Vario 125', 'B 3456 DEF']]
+  bikes.forEach(([brand, model, plateNumber], i) => vehicles.push({ id: seq.vehicle++, userId: 3 + i, brand, model, plateNumber, year: 2019 + i }))
+  const now = new Date(); const pad = (n) => String(n).padStart(2, '0')
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  const add = (daysAgo, i, status) => {
+    const d = new Date(now); d.setDate(d.getDate() - daysAgo)
+    const pkg = services[i % 3]; const extras = i % 4 === 0 ? [services[3]] : []
+    const b = { id: seq.booking++, userId: 3 + (i % 4), vehicleId: 1 + (i % 4), status, bookingDate: iso(d), session: SESSIONS[i % 4].session, complaint: i % 2 ? 'Mesin kurang halus' : null,
+      _pkg: pkg, _extras: extras, createdAt: d.toISOString() }
+    bookings.push(b)
+    if (status === 'Selesai') invoices.push({ id: seq.invoice++, invoiceNumber: `INV-${String(seq.invoice - 1).padStart(5, '0')}`, issuedAt: d.toISOString(), bookingId: b.id, paymentStatus: i % 3 ? 'Lunas' : 'Belum Lunas' })
+  }
+  for (let i = 0; i < 22; i++) add(8 + i * 7, i, 'Selesai')       // ± 5 bulan ke belakang
+  add(3, 22, 'Selesai'); add(2, 23, 'Selesai'); add(1, 24, 'Dikerjakan')
+  add(0, 25, 'Dikerjakan'); add(0, 26, 'Menunggu'); add(0, 27, 'Menunggu')
+}
+if (!process.env.NO_SEED) seedDemo()
+
 const send = (res, code, body) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS' }); res.end(body === undefined ? '' : JSON.stringify(body)) }
 const readBody = (req) => new Promise((r) => { let d = ''; req.on('data', (c) => (d += c)); req.on('end', () => { try { r(d ? JSON.parse(d) : {}) } catch { r({}) } }) })
 const pub = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role, phone: u.phone })
@@ -114,6 +137,21 @@ http.createServer(async (req, res) => {
     }
   }
 
+  if (path === '/dashboard/admin' && req.method === 'GET') {
+    if (!isAdmin(me)) return send(res, 403, { message: 'Hanya admin yang boleh mengakses.' })
+    const all = bookings.map(expand); const pad = (n) => String(n).padStart(2, '0'); const now = new Date()
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`, ym = today.slice(0, 7)
+    const monthly = Array.from({ length: 6 }, (_, k) => { const m = new Date(now.getFullYear(), now.getMonth() - (5 - k), 1); const month = `${m.getFullYear()}-${pad(m.getMonth() + 1)}`
+      const inM = all.filter((b) => b.bookingDate.startsWith(month)); return { month, bookings: inM.length, revenue: inM.filter((b) => b.status === 'Selesai').reduce((s, b) => s + b.totalAmount, 0) } })
+    const sum = (l) => l.reduce((s, b) => s + b.totalAmount, 0), done = all.filter((b) => b.status === 'Selesai')
+    return send(res, 200, {
+      totalCustomers: users.filter((u) => u.role === 'customer').length, totalVehicles: vehicles.length,
+      bookingsToday: all.filter((b) => b.bookingDate === today).length,
+      pendingBookings: all.filter((b) => b.status === 'Menunggu').length, inProgressBookings: all.filter((b) => b.status === 'Dikerjakan').length, completedBookings: done.length,
+      revenueThisMonth: sum(done.filter((b) => b.bookingDate.startsWith(ym))), totalRevenue: sum(done), monthly,
+      recentBookings: [...all].sort((a, b) => b.id - a.id).slice(0, 8),
+    })
+  }
   if (path === '/dashboard/customer' && req.method === 'GET') {
     const mine = bookings.filter((b) => b.userId === me.id)
     return send(res, 200, {
