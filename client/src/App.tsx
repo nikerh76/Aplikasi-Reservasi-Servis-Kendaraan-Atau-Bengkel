@@ -5,6 +5,7 @@ import { LoginPage } from '@/pages/public/LoginPage'
 import { RegisterPage } from '@/pages/public/RegisterPage'
 import { customerRoutes } from '@/pages/customer/customerRoutes'
 import { PlaceholderPage } from '@/pages/admin/PlaceholderPage'
+import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage'
 import { ComponentShowcasePage } from '@/pages/admin/ComponentShowcasePage'
 
 /**
@@ -26,7 +27,7 @@ export default function App() {
       {/* ===== Admin (Anggota 3) — anak rute sama seperti di feature/admin-frontend ===== */}
       <Route element={<ProtectedRoute role="admin" />}>
       <Route path="/admin" element={<AdminShell />}>
-        <Route index element={<PlaceholderPage title="Dashboard Operasional Bengkel" stage="Tahap 4" />} />
+        <Route index element={<AdminDashboardPage />} />
         <Route path="jadwal" element={<PlaceholderPage title="Jadwal Bengkel Hari Ini" stage="Tahap 5" />} />
         <Route path="booking" element={<PlaceholderPage title="Manajemen Booking" stage="Tahap 6" />} />
         <Route path="pelanggan" element={<PlaceholderPage title="Manajemen Pelanggan" stage="Tahap 7" />} />
